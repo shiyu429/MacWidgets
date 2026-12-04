@@ -54,7 +54,6 @@ public sealed class PhotoView : WidgetView
         g.Children.Add(sp);
         if (!IsPreview)
         {
-            g.ToolTip = "双击或右键“选择照片…”添加图片，也可以把图片文件拖到这里";
             g.MouseLeftButtonDown += (_, e) =>
             {
                 if (e.ClickCount == 2) { e.Handled = true; Choose(); }

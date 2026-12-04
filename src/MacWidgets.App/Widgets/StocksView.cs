@@ -167,10 +167,5 @@ public sealed class StocksView : WidgetView
             var col = ((SolidColorBrush)brush).Color;
             r.Spark.SetData(intra?.Points, intra?.ExpectedPoints ?? MacWidgets.Core.Stocks.Symbols.ExpectedPoints(r.Symbol), q.PrevClose, col);
         }
-        var at = StockHub.LastUpdate;
-        ToolTip = (at != null ? $"更新于 {at:HH:mm:ss}" : "尚未获取行情") +
-                  (StockHub.LastSource != null ? $" · 来源：{StockHub.LastSource}" : "") +
-                  (StockHub.LastError != null ? $"\n最近一次失败：{StockHub.LastError}" : "") +
-                  "\n数据仅供参考（腾讯/新浪/东方财富公开接口）";
     }
 }

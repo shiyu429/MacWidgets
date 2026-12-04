@@ -41,7 +41,7 @@ public static class ReminderRows
         }
         else if (r.HasTime && !ReminderStore.IsSeedSample(r))
         {
-            var icon = new Shapes.Path { Data = Icons.ClockSmall, Stroke = UiKit.Secondary, StrokeThickness = 1.1, Width = 12, Height = 12, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), ToolTip = ReminderStore.FormatDue(r) };
+            var icon = new Shapes.Path { Data = Icons.ClockSmall, Stroke = UiKit.Secondary, StrokeThickness = 1.1, Width = 12, Height = 12, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
             Grid.SetColumn(icon, 2);
             row.Children.Add(icon);
         }
@@ -93,7 +93,6 @@ public static class ReminderRows
             CornerRadius = new CornerRadius(10),
             Background = Brushes.Transparent,
             Cursor = Cursors.Hand,
-            ToolTip = "新建提醒",
             Child = new Shapes.Path { Data = Icons.Plus, Stroke = color, StrokeThickness = 1.8, Width = 11, Height = 11, Stretch = Stretch.Uniform, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             Opacity = 0,
         };

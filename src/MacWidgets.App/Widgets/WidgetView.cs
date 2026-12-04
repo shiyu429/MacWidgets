@@ -47,6 +47,8 @@ public abstract class WidgetView : UserControl
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
         TextOptions.SetTextRenderingMode(this, TextRenderingMode.Grayscale); // ClearType 在透明窗上会留下矩形底色
         TextOptions.SetTextHintingMode(this, TextHintingMode.Fixed);
+        // 1.0.28：桌面组件与预览都不再弹出悬停文字提示
+        ToolTipService.SetIsEnabled(this, false);
         Loaded += (_, _) => { if (!_attached) { _attached = true; OnAttach(); } };
         Unloaded += (_, _) => { if (_attached) { _attached = false; OnDetach(); } };
     }

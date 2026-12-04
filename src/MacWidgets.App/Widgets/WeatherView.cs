@@ -79,7 +79,6 @@ public sealed class WeatherView : WidgetView
             root.Children.Add(_forecast);
         }
         Content = root;
-        ToolTipService.SetInitialShowDelay(this, 800);
     }
 
     protected override void OnAttach()
@@ -118,7 +117,6 @@ public sealed class WeatherView : WidgetView
             _icon.Data = Icons.Thermometer;
             _icon.Width = 9;
             _icon.Height = 15;
-            ToolTip = snap.Error;
             ApplyBackground(0, isDay: true);
             return;
         }
@@ -129,9 +127,6 @@ public sealed class WeatherView : WidgetView
         (_icon.Data, _icon.Width, _icon.Height) = kind == HintKind.Rain
             ? (Icons.Umbrella, 15.0, 14.0)
             : (Icons.Sun, 14.0, 14.0);
-        ToolTip = $"{WeatherText.Describe(d.CurrentCode)} · 更新于 {d.FetchedAt:HH:mm}" +
-                  (snap.Error != null ? $"\n最近一次刷新失败：{snap.Error}" : "") +
-                  "\n数据来源：Open-Meteo";
 
         if (Instance.Size == WidgetSize.M)
         {

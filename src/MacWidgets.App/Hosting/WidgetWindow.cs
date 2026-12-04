@@ -47,6 +47,7 @@ public sealed class WidgetWindow : Window, IWidgetContext
         _host = host;
         Instance = inst;
         Title = "MacWidgets · " + Catalog.Name(inst.Kind);
+        ToolTipService.SetIsEnabled(this, false);
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         // 必须保持完全透明；任何非透明 Background 都会在圆角外露出矩形底板。

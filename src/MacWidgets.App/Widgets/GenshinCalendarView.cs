@@ -82,9 +82,6 @@ public sealed class GenshinCalendarView : WidgetView
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
                 _root.Children.Add(img);
                 SyncChrome();
-                ToolTip = "原神活动日历" + (snap.FetchedAt is DateTime t ? $"\n更新于 {t:MM-dd HH:mm}" : "") +
-                          (snap.ImageUrl != null ? "\n" + snap.ImageUrl : "") +
-                          "\n数据来源：ys.mihoyo.com 版本落地页";
                 return;
             }
             catch (Exception ex)
@@ -120,6 +117,5 @@ public sealed class GenshinCalendarView : WidgetView
         body.MaxWidth = DW - 40;
         sp.Children.Add(body);
         _root.Children.Add(sp);
-        ToolTip = msg;
     }
 }

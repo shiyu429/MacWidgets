@@ -1,3 +1,5 @@
+using MacWidgets.Core.Reminders;
+
 namespace MacWidgets.Data;
 
 /// <summary>提醒事项（全局共享，任何修改都会广播 Changed，小号与计划组件同步刷新）。</summary>
@@ -7,21 +9,26 @@ public static class ReminderStore
 
     private static List<ReminderItem> Items => Store.Reminders.Items;
 
+    private static ReminderSnapshot Snap(ReminderItem r) =>
+        new(r.Id, r.Title, r.Due, r.HasTime, r.Completed, r.CreatedAt, r.IsSample);
+
     public static IReadOnlyList<ReminderItem> Today()
     {
-        var today = DateTime.Today;
-        return Items.Where(r => !r.Completed && ((r.Due is { } d && d.Date <= today) || (r.Due == null && r.CreatedAt.Date == today)))
-            .OrderBy(r => r.Due ?? DateTime.MaxValue).ThenBy(r => r.CreatedAt).ToList();
+        var map = Items.ToDictionary(r => r.Id);
+        return ReminderQueries.Today(Items.Select(Snap), DateTime.Today).Select(s => map[s.Id]).ToList();
     }
 
-    public static IReadOnlyList<ReminderItem> AllOpen() =>
-        Items.Where(r => !r.Completed).OrderBy(r => r.Due ?? DateTime.MaxValue).ThenBy(r => r.CreatedAt).ToList();
+    public static IReadOnlyList<ReminderItem> AllOpen()
+    {
+        var map = Items.ToDictionary(r => r.Id);
+        return ReminderQueries.AllOpen(Items.Select(Snap)).Select(s => map[s.Id]).ToList();
+    }
 
     public static IReadOnlyList<ReminderItem> Scheduled()
     {
-        var today = DateTime.Today;
-        return Items.Where(r => !r.Completed && !IsSeedSample(r) && r.Due is { } d && d.Date >= today)
-            .OrderBy(r => r.Due!.Value.Date).ThenBy(r => r.HasTime ? r.Due!.Value.TimeOfDay : TimeSpan.MaxValue).ToList();
+        var map = Items.ToDictionary(r => r.Id);
+        return ReminderQueries.Scheduled(Items.Select(Snap), DateTime.Today, s => IsSeedSample(map[s.Id]))
+            .Select(s => map[s.Id]).ToList();
     }
 
     /// <summary>
@@ -73,12 +80,6 @@ public static class ReminderStore
 
     public static void RaiseChanged() => Changed?.Invoke();
 
-    public static string FormatDue(ReminderItem r)
-    {
-        if (r.Due is not { } d) return "";
-        var today = DateTime.Today;
-        string day = d.Date == today ? "" : d.Date == today.AddDays(1) ? "明天" : d.Date < today ? "已过期" : $"{d.Month}月{d.Day}日";
-        if (!r.HasTime || IsSeedSample(r)) return day == "" ? "今天" : day;
-        return day == "" ? d.ToString("HH:mm") : $"{day} {d:HH:mm}";
-    }
+    public static string FormatDue(ReminderItem r) =>
+        ReminderQueries.FormatDue(r.Due, r.HasTime, DateTime.Today, hideTime: IsSeedSample(r));
 }

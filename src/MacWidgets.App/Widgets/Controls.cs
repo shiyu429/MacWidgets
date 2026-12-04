@@ -296,7 +296,7 @@ public sealed class ClockFace : FrameworkElement
     private Geometry BuildText(string text, Size size)
     {
         double ppd = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var tf = new Typeface(UiKit.Clock, FontStyles.Normal, FontWeights.Normal, FontStretches.Condensed);
+        var tf = new Typeface(UiKit.Clock, FontStyles.Normal, FontWeights.Light, FontStretches.Condensed);
         FormattedText Make(string s) => new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, 100, Brushes.Black, ppd);
 
         // 以 "00:00" 的墨迹边界确定缩放：数字高 ≈ 37% 组件高，整体宽 ≈ 76% 组件宽

@@ -74,7 +74,7 @@ public sealed class PlanView : WidgetView
         _more = UiKit.T("", 11, FontWeights.SemiBold, UiKit.Secondary);
         _more.Margin = new Thickness(29, 0, 0, 0);
         _more.VerticalAlignment = VerticalAlignment.Center;
-        _plus = ReminderRows.PlusButton(UiKit.Red, () => ReminderDialog.ShowNew(requireDate: true));
+        _plus = ReminderRows.PlusButton(UiKit.Red, () => ReminderDialog.ShowNew(requireDate: false));
         _plus.HorizontalAlignment = HorizontalAlignment.Right;
         foot.Children.Add(_more);
         foot.Children.Add(_plus);
@@ -108,7 +108,7 @@ public sealed class PlanView : WidgetView
 
     public override IEnumerable<MenuEntry> MenuItems() =>
     [
-        Item("新建计划提醒…", () => ReminderDialog.ShowNew(requireDate: true)),
+        Item("新建计划提醒…", () => ReminderDialog.ShowNew(requireDate: false)),
         Item("清除已完成", ReminderStore.ClearCompleted),
     ];
 

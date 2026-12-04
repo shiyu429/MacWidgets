@@ -170,8 +170,7 @@ public sealed class RemindersView : WidgetView
         Context?.EndTextInput();
         if (save && text.Length > 0)
         {
-            DateTime? due = Instance.Options.ListMode == ReminderListMode.Today ? DateTime.Today : null;
-            ReminderStore.Add(text, due, false);
+            ReminderStore.Add(text, due: null, hasTime: false);
         }
         else
         {

@@ -6,11 +6,10 @@ using MacWidgets.Data;
 
 namespace MacWidgets.UI;
 
-/// <summary>新建 / 编辑提醒事项（标题 + 可选日期 + 可选时间）。计划组件新建时必须填写日期时间。</summary>
+/// <summary>新建 / 编辑提醒事项（标题 + 可选日期 + 可选时间）。日期和时间都可留空，未设置的待办会一直保留。</summary>
 public sealed class ReminderDialog : Window
 {
     private readonly ReminderItem? _item;
-    private readonly bool _requireDate;
     private readonly TextBox _title = new() { FontSize = 14, Padding = new Thickness(6, 4, 6, 4) };
     private readonly CheckBox _hasDate = new() { Content = "日期" };
     private readonly DatePicker _date = new() { Width = 160 };
@@ -35,7 +34,7 @@ public sealed class ReminderDialog : Window
     private ReminderDialog(ReminderItem? item, bool requireDate)
     {
         _item = item;
-        _requireDate = requireDate;
+        _ = requireDate;
         Title = item == null ? "新建提醒事项" : "编辑提醒事项";
         Width = 420;
         SizeToContent = SizeToContent.Height;
@@ -49,11 +48,11 @@ public sealed class ReminderDialog : Window
 
         var now = DateTime.Now;
         var nextHour = now.Date.AddHours(now.Hour + 1);
-        var due = item?.Due ?? (requireDate ? nextHour : (DateTime?)null);
+        var due = item?.Due;
         _title.Text = item?.Title ?? "";
         _hasDate.IsChecked = due != null;
         _date.SelectedDate = (due ?? DateTime.Today).Date;
-        bool hasTime = item?.HasTime ?? requireDate;
+        bool hasTime = item?.HasTime ?? false;
         _hasTime.IsChecked = hasTime && due != null;
         var t = due ?? nextHour;
         _hour.SelectedIndex = t.Hour;
@@ -70,8 +69,6 @@ public sealed class ReminderDialog : Window
         sp.Children.Add(_title);
         sp.Children.Add(Ui.Row(_hasDate, new Border { Width = 12 }, _date));
         sp.Children.Add(Ui.Row(_hasTime, new Border { Width = 12 }, _hour, new TextBlock { Text = " : ", VerticalAlignment = VerticalAlignment.Center }, _minute));
-        if (requireDate)
-            sp.Children.Add(Ui.P("“计划”中的提醒需要设置日期和时间。", 12, Ui.Gray));
 
         var buttons = new DockPanel { Margin = new Thickness(0, 16, 0, 0), LastChildFill = false };
         var save = Ui.Btn("保存", Save, accent: true);
@@ -90,7 +87,7 @@ public sealed class ReminderDialog : Window
         Content = sp;
 
         _hasDate.Checked += (_, _) => Sync();
-        _hasDate.Unchecked += (_, _) => Sync();
+        _hasDate.Unchecked += (_, _) => { _hasTime.IsChecked = false; Sync(); };
         _hasTime.Checked += (_, _) => { _hasDate.IsChecked = true; Sync(); };
         _hasTime.Unchecked += (_, _) => Sync();
         Sync();
@@ -125,11 +122,6 @@ public sealed class ReminderDialog : Window
                 hasTime = true;
             }
             due = d;
-        }
-        if (_requireDate && (due == null || !hasTime))
-        {
-            MessageBox.Show(this, "请设置日期和时间。", Title, MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
         }
         if (_item == null)
         {

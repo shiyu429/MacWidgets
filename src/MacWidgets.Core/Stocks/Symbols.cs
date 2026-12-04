@@ -78,16 +78,27 @@ public static partial class Symbols
 
     public static string Code(string sym) => sym.Length > 2 ? sym[2..].TrimStart('.') : sym;
 
+    /// <summary>界面展示用代码，如 002624.SZ、600519.SH、00700.HK、AAPL.US。</summary>
+    public static string DisplayCode(string sym)
+    {
+        var code = Code(sym);
+        return MarketOf(sym) switch
+        {
+            Market.CN => code + (sym.StartsWith("sh", StringComparison.Ordinal) ? ".SH" : ".SZ"),
+            Market.HK => code + ".HK",
+            Market.US => code + ".US",
+            _ => string.IsNullOrEmpty(code) ? sym : code,
+        };
+    }
+
+    public static bool HasIntroduction(string sym) => FullNames.ContainsKey(sym);
+
+    /// <summary>名称下方的介绍：已收录的重要股指显示简介，其余显示证券代码。</summary>
     public static string FullName(string sym, string? name)
     {
         if (FullNames.TryGetValue(sym, out var f)) return f;
-        return MarketOf(sym) switch
-        {
-            Market.CN => (sym.StartsWith("sh", StringComparison.Ordinal) ? "上证 " : "深证 ") + Code(sym),
-            Market.HK => "港股 " + Code(sym),
-            Market.US => "美股 " + Code(sym),
-            _ => name ?? sym,
-        };
+        var code = DisplayCode(sym);
+        return string.IsNullOrEmpty(code) ? (name ?? sym) : code;
     }
 
     public static int ExpectedPoints(string sym) => MarketOf(sym) switch

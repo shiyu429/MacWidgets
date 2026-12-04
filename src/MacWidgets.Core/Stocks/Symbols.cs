@@ -16,12 +16,12 @@ public static partial class Symbols
         ["sh000016"] = "上证50指数",
         ["sh000688"] = "上证科创板50成份指数",
         ["sh000905"] = "中证500指数",
-        ["hkHSI"] = "Hang Seng Index",
-        ["hkHSTECH"] = "Hang Seng TECH Index",
-        ["hkHSCEI"] = "Hang Seng China Enterprises Index",
-        ["us.DJI"] = "Dow Jones Industrial Average",
-        ["us.IXIC"] = "NASDAQ Composite",
-        ["us.INX"] = "Standard and Poor's 500",
+        ["hkHSI"] = "香港恒生指数",
+        ["hkHSTECH"] = "恒生科技指数",
+        ["hkHSCEI"] = "恒生中国企业指数",
+        ["us.DJI"] = "道琼斯工业平均指数",
+        ["us.IXIC"] = "纳斯达克综合指数",
+        ["us.INX"] = "标准普尔500指数",
     };
 
     [GeneratedRegex("^[0-9]+$")]

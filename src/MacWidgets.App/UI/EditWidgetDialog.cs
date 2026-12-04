@@ -133,7 +133,7 @@ public sealed class EditWidgetDialog : Window
             status.Text = "搜索中…";
             try
             {
-                var res = await WeatherClient.SearchAsync(q);
+                var res = await WeatherClient.SearchAsync(q, WeatherHub.ProviderOptions());
                 list.Items.Clear();
                 foreach (var p in res) list.Items.Add(new ListBoxItem { Content = p.Display, Tag = p });
                 list.Visibility = res.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -157,7 +157,7 @@ public sealed class EditWidgetDialog : Window
         sp.Children.Add(list);
         sp.Children.Add(current);
         sp.Children.Add(Ui.Row(Ui.Label("显示名称", 80), nameBox));
-        sp.Children.Add(Ui.P("数据来源：Open-Meteo（每 30 分钟刷新）。温度单位在 主界面 → 设置 中切换。", 12, Ui.Gray));
+        sp.Children.Add(Ui.P("数据来源和温度单位在 主界面 → 设置 中选择。", 12, Ui.Gray));
 
         _apply.Add(() =>
         {

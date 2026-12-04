@@ -1,0 +1,35 @@
+{
+  "metadata": { "tag": "test", "attributions": ["https://developer.qweather.com/attribution.html"] },
+  "days": [
+    {
+      "forecastStartTime": "2026-12-03T12:00+08:00",
+      "forecastEndTime": "2026-12-04T12:00+08:00",
+      "astro": {
+        "sunrise": "2026-12-04T07:20+08:00",
+        "sunset": "2026-12-04T16:55+08:00"
+      },
+      "temperatureMax": { "value": 7.8, "unit": "°C" },
+      "temperatureMin": { "value": -2.1, "unit": "°C" },
+      "daytime": {
+        "forecastStartTime": "2026-12-04T07:00+08:00",
+        "condition": { "text": "多云", "code": "101" },
+        "precipitation": { "amount": { "value": 0, "unit": "mm" }, "probability": 0.1, "type": "none" }
+      }
+    },
+    {
+      "forecastStartTime": "2026-12-04T12:00+08:00",
+      "forecastEndTime": "2026-12-05T12:00+08:00",
+      "astro": {
+        "sunrise": "2026-12-05T07:21+08:00",
+        "sunset": "2026-12-05T16:55+08:00"
+      },
+      "temperatureMax": { "value": 5.6, "unit": "°C" },
+      "temperatureMin": { "value": -3.0, "unit": "°C" },
+      "daytime": {
+        "forecastStartTime": "2026-12-05T07:00+08:00",
+        "condition": { "text": "小雨", "code": "305" },
+        "precipitation": { "amount": { "value": 1.2, "unit": "mm" }, "probability": 0.64, "type": "rain" }
+      }
+    }
+  ]
+}

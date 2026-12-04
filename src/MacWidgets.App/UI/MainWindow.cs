@@ -434,6 +434,35 @@ public sealed class MainWindow : Window
         var data = new StackPanel();
         data.Children.Add(Ui.Check("股票红涨绿跌（关闭则绿涨红跌）", st.RedUp, v => { st.RedUp = v; App.Host.ApplySettings(); }));
         data.Children.Add(Ui.Check("温度使用华氏度 °F", st.Fahrenheit, v => { st.Fahrenheit = v; App.Host.ApplySettings(); }));
+        var weatherSrc = new ComboBox { Width = 180 };
+        weatherSrc.Items.Add("Open-Meteo");
+        weatherSrc.Items.Add("和风天气");
+        weatherSrc.SelectedIndex = st.WeatherSource == WeatherSource.QWeather ? 1 : 0;
+        var qPanel = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+        var hostBox = new TextBox { Width = 280, Text = st.QWeatherApiHost ?? "" };
+        hostBox.Tag = "qweather-host";
+        var keyBox = new PasswordBox { Width = 280, Password = st.QWeatherApiKey ?? "" };
+        qPanel.Children.Add(Ui.Row(Ui.Label("API Host", 90), hostBox));
+        qPanel.Children.Add(Ui.Row(Ui.Label("API Key", 90), keyBox));
+        qPanel.Children.Add(Ui.P("在和风天气控制台设置中查看 API Host 与 API Key。未填写完整时仍使用 Open-Meteo。", 12, Ui.Gray));
+        qPanel.Visibility = weatherSrc.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
+        void SaveWeatherSource()
+        {
+            st.WeatherSource = weatherSrc.SelectedIndex == 1 ? WeatherSource.QWeather : WeatherSource.OpenMeteo;
+            st.QWeatherApiHost = hostBox.Text.Trim();
+            st.QWeatherApiKey = string.IsNullOrWhiteSpace(keyBox.Password) ? null : keyBox.Password.Trim();
+            Store.SaveLayoutSoon();
+            WeatherHub.RefreshNow();
+        }
+        weatherSrc.SelectionChanged += (_, _) =>
+        {
+            qPanel.Visibility = weatherSrc.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
+            SaveWeatherSource();
+        };
+        hostBox.LostFocus += (_, _) => SaveWeatherSource();
+        keyBox.LostFocus += (_, _) => SaveWeatherSource();
+        data.Children.Add(Ui.Row(Ui.Label("天气数据源", 90), weatherSrc));
+        data.Children.Add(qPanel);
         data.Children.Add(Ui.Check("时钟刻度环平滑流动（关闭则每秒跳一格，更省电）", st.ClockSmooth, v => { st.ClockSmooth = v; App.Host.ApplySettings(); }));
         var refresh = new ComboBox { Width = 120 };
         foreach (var s in new[] { 10, 15, 30, 60 }) refresh.Items.Add(s);
@@ -473,7 +502,7 @@ public sealed class MainWindow : Window
             Children =
             {
                 Ui.P("行情：腾讯财经 qt.gtimg.cn（主）→ 新浪财经 hq.sinajs.cn → 东方财富 push2（备用）；分时：腾讯 web.ifzq.gtimg.cn / 东方财富 push2his。均为非官方公开接口，数据仅供个人参考，可能延迟或中断。", 13),
-                Ui.P("天气：Open-Meteo（api.open-meteo.com，免费非商用）；城市搜索：内置中国城市库 + OpenStreetMap Nominatim（© OpenStreetMap contributors）。", 13),
+                Ui.P("天气：默认 Open-Meteo（api.open-meteo.com，免费非商用）；可在设置中改用和风天气（dev.qweather.com，需自行填写 API Host 与 API Key）。城市搜索：内置中国城市库，并按所选数据源使用和风地理信息或 OpenStreetMap Nominatim（© OpenStreetMap contributors）。", 13),
                 Ui.P("定位：ipwho.is（IP 定位）+ OpenStreetMap Nominatim（区县名反查，© OpenStreetMap contributors）。", 13),
             },
         }));

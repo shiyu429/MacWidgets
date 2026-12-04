@@ -28,7 +28,7 @@ public static class Http
 
     public static Encoding Gbk => _gbk.Value;
 
-    public static async Task<string> GetStringAsync(string url, Encoding? enc = null, string? referer = null, string? userAgent = null, CancellationToken ct = default)
+    public static async Task<string> GetStringAsync(string url, Encoding? enc = null, string? referer = null, string? userAgent = null, IReadOnlyDictionary<string, string>? headers = null, CancellationToken ct = default)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         if (referer != null) req.Headers.Referrer = new Uri(referer);
@@ -36,6 +36,11 @@ public static class Http
         {
             req.Headers.UserAgent.Clear();
             req.Headers.UserAgent.ParseAdd(userAgent);
+        }
+        if (headers != null)
+        {
+            foreach (var (k, v) in headers)
+                req.Headers.TryAddWithoutValidation(k, v);
         }
         using var resp = await Client.SendAsync(req, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();

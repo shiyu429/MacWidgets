@@ -24,7 +24,7 @@ public static class Catalog
     public static string Description(WidgetKind k) => k switch
     {
         WidgetKind.Clock => "数字时钟，边缘刻度环随秒流动",
-        WidgetKind.Weather => "当前温度与天气提示（Open-Meteo）",
+        WidgetKind.Weather => "当前温度与天气提示",
         WidgetKind.Reminders => "今天的提醒事项，可勾选、新建",
         WidgetKind.Stocks => "指数/个股行情与分时走势",
         WidgetKind.Photo => "展示自定义图片，可裁剪缩放",

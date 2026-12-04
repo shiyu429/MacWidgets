@@ -16,6 +16,9 @@ public enum DesktopMode { Bottom, Embed }
 [JsonConverter(typeof(JsonStringEnumConverter<ReminderListMode>))]
 public enum ReminderListMode { Today, All }
 
+[JsonConverter(typeof(JsonStringEnumConverter<WeatherSource>))]
+public enum WeatherSource { OpenMeteo, QWeather }
+
 public sealed class AppSettings
 {
     public bool Autostart { get; set; }
@@ -31,6 +34,11 @@ public sealed class AppSettings
     public bool AvoidOverlap { get; set; } = true;
     public bool ShowOnDesktopClick { get; set; } = true;
     public bool LayoutLocked { get; set; }
+
+    /// <summary>天气数据源。未配置和风天气 Key/Host 时仍走 Open-Meteo。</summary>
+    public WeatherSource WeatherSource { get; set; } = WeatherSource.OpenMeteo;
+    public string? QWeatherApiHost { get; set; }
+    public string? QWeatherApiKey { get; set; }
 
 }
 

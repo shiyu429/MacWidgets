@@ -26,8 +26,14 @@ public static class WeatherClient
 {
     private static string F(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
 
-    public static async Task<WeatherData> ForecastAsync(double lat, double lon, CancellationToken ct = default)
+    public static Task<WeatherData> ForecastAsync(double lat, double lon, CancellationToken ct = default) =>
+        ForecastAsync(lat, lon, null, ct);
+
+    public static async Task<WeatherData> ForecastAsync(double lat, double lon, WeatherProviderOptions? options, CancellationToken ct = default)
     {
+        if (WeatherProviderOptions.CanUseQWeather(options))
+            return await QWeatherClient.ForecastAsync(lat, lon, options!, ct).ConfigureAwait(false);
+
         var url = $"https://api.open-meteo.com/v1/forecast?latitude={F(lat)}&longitude={F(lon)}" +
                   "&current=temperature_2m,weather_code,is_day" +
                   "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max" +
@@ -75,7 +81,10 @@ public static class WeatherClient
     /// 城市搜索（1.0.17）：内置中国地级市库优先，再补 OpenStreetMap Nominatim（countrycodes=cn）。
     /// 预报仍用 Open-Meteo；不再依赖 Open-Meteo Geocoding（对宜春等缺条目、同名乡镇乱序）。
     /// </summary>
-    public static async Task<List<GeoPlace>> SearchAsync(string name, CancellationToken ct = default)
+    public static Task<List<GeoPlace>> SearchAsync(string name, CancellationToken ct = default) =>
+        SearchAsync(name, null, ct);
+
+    public static async Task<List<GeoPlace>> SearchAsync(string name, WeatherProviderOptions? options, CancellationToken ct = default)
     {
         var raw = (name ?? "").Trim();
         if (raw.Length == 0) return [];
@@ -95,19 +104,33 @@ public static class WeatherClient
 
         AddRange(ChinaCities.SearchLocal(raw));
 
-        // Nominatim：覆盖库外区县/乡镇。本地已有精确地级市命中时跳过网络，保证「宜春/长沙」等秒回且稳。
-        bool localExact = merged.Any(p =>
+        bool HasExact() => merged.Any(p =>
         {
             string n = NormalizeCityQuery(p.Name);
             string q = NormalizeCityQuery(raw);
             return n.Equals(q, StringComparison.OrdinalIgnoreCase);
         });
-        if (!localExact)
+
+        if (WeatherProviderOptions.CanUseQWeather(options))
         {
             try
             {
                 ct.ThrowIfCancellationRequested();
-                // 单次查询即可；市/非市别名已由本地库与 RankPlaces 处理
+                AddRange(await QWeatherClient.LookupCityAsync(raw, options!, ct).ConfigureAwait(false));
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception)
+            {
+                // 和风地理检索失败时再尝试 Nominatim
+            }
+        }
+
+        // Nominatim：无精确命中时补全（和风已命中则跳过）。本地精确地级市命中时跳过网络。
+        if (!HasExact())
+        {
+            try
+            {
+                ct.ThrowIfCancellationRequested();
                 var url = "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=8&countrycodes=cn&accept-language=zh&q="
                           + Uri.EscapeDataString(raw);
                 var json = await Http.GetStringAsync(url, userAgent: "MacWidgets/1.0 (personal desktop widget app)", ct: ct).ConfigureAwait(false);
@@ -116,7 +139,7 @@ public static class WeatherClient
             catch (OperationCanceledException) { throw; }
             catch (Exception)
             {
-                // 离线或 Nominatim 不可用：仅返回本地库
+                // 离线或 Nominatim 不可用：仅返回已有结果
             }
         }
 
@@ -315,8 +338,26 @@ public static class WeatherClient
     }
 
     /// <summary>Nominatim 反查区县名（必须带自定义 UA，≤1 次/秒，调用方负责缓存）。</summary>
-    public static async Task<string?> ReverseAsync(double lat, double lon, CancellationToken ct = default)
+    public static Task<string?> ReverseAsync(double lat, double lon, CancellationToken ct = default) =>
+        ReverseAsync(lat, lon, null, ct);
+
+    public static async Task<string?> ReverseAsync(double lat, double lon, WeatherProviderOptions? options, CancellationToken ct = default)
     {
+        if (WeatherProviderOptions.CanUseQWeather(options))
+        {
+            try
+            {
+                var loc = $"{F(Math.Round(lon, 2))},{F(Math.Round(lat, 2))}";
+                var places = await QWeatherClient.LookupCityAsync(loc, options!, ct).ConfigureAwait(false);
+                var name = places.FirstOrDefault()?.Name;
+                if (!string.IsNullOrWhiteSpace(name)) return name;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception)
+            {
+                // 回退 Nominatim
+            }
+        }
         var url = $"https://nominatim.openstreetmap.org/reverse?lat={F(lat)}&lon={F(lon)}&format=json&accept-language=zh&zoom=12";
         var json = await Http.GetStringAsync(url, userAgent: "MacWidgets/1.0 (personal desktop widget app)", ct: ct).ConfigureAwait(false);
         return ParseReverse(json);

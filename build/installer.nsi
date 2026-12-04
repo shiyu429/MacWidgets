@@ -4,7 +4,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.30"
+  !define VERSION "1.0.31"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\..\dist\publish"

@@ -1,0 +1,7 @@
+{
+  "metadata": { "tag": "test", "attributions": ["https://developer.qweather.com/attribution.html"] },
+  "validTime": "2026-12-04T19:15+08:00",
+  "condition": { "text": "晴", "code": "100" },
+  "temperature": { "value": 5.2, "unit": "°C" },
+  "feelsLike": { "value": 3.1, "unit": "°C" }
+}

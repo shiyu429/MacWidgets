@@ -7,7 +7,7 @@ namespace MacWidgets.Services;
 
 public sealed record WeatherSnapshot(string Name, WeatherData? Data, bool Auto, string? Error, bool Loading);
 
-/// <summary>天气服务：按地点聚合订阅，Open-Meteo 每 30 分钟刷新；自动定位 = ipwho.is + Nominatim 反查区县名。</summary>
+/// <summary>天气服务：按地点聚合订阅，默认 Open-Meteo（每 30 分钟刷新）；可改用和风天气。自动定位 = ipwho.is，地名反查视数据源而定。</summary>
 public static class WeatherHub
 {
     public static event Action? Updated;
@@ -74,6 +74,12 @@ public static class WeatherHub
 
     public static void Unsubscribe(object owner) => _subs.Remove(owner);
 
+    public static WeatherProviderOptions ProviderOptions() =>
+        new(
+            Store.Settings.WeatherSource == WeatherSource.QWeather ? WeatherSourceKind.QWeather : WeatherSourceKind.OpenMeteo,
+            Store.Settings.QWeatherApiKey,
+            Store.Settings.QWeatherApiHost);
+
     public static void RefreshNow()
     {
         foreach (var e in _entries.Values) e.NextFetch = DateTime.MinValue;
@@ -103,7 +109,7 @@ public static class WeatherHub
                     e.Lat = _ipLoc.Lat; e.Lon = _ipLoc.Lon;
                     e.Name = _ipName ?? _ipLoc.City ?? "当前位置";
                 }
-                e.Data = await WeatherClient.ForecastAsync(e.Lat, e.Lon);
+                e.Data = await WeatherClient.ForecastAsync(e.Lat, e.Lon, ProviderOptions());
                 e.Error = null;
                 e.NextFetch = DateTime.Now.AddMinutes(30);
                 Store.Cache.Weather[key] = new WeatherCacheEntry { Name = e.Name, Data = e.Data };
@@ -113,7 +119,7 @@ public static class WeatherHub
             {
                 e.Error = ex.Message;
                 e.NextFetch = DateTime.Now.AddMinutes(e.Data == null ? 1 : 5);
-                Store.Log("Weather: " + ex.Message);
+                Store.Log("Weather: " + Sanitize(ex.Message));
             }
             finally
             {
@@ -134,7 +140,7 @@ public static class WeatherHub
         try
         {
             _ipLoc = await WeatherClient.IpLocateAsync();
-            try { _ipName = await WeatherClient.ReverseAsync(_ipLoc.Lat, _ipLoc.Lon); }
+            try { _ipName = await WeatherClient.ReverseAsync(_ipLoc.Lat, _ipLoc.Lon, ProviderOptions()); }
             catch (Exception ex) { Store.Log("Reverse geocode: " + ex.Message); }
         }
         catch (Exception ex)
@@ -145,5 +151,14 @@ public static class WeatherHub
         {
             _locating = null;
         }
+    }
+
+    /// <summary>日志去敏：去掉可能被拼进异常信息的密钥。</summary>
+    private static string Sanitize(string msg)
+    {
+        var key = Store.Settings.QWeatherApiKey;
+        if (!string.IsNullOrEmpty(key) && key.Length >= 4)
+            msg = msg.Replace(key, "***", StringComparison.Ordinal);
+        return msg;
     }
 }

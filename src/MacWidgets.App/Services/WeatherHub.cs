@@ -61,7 +61,13 @@ public static class WeatherHub
         if (!_entries.TryGetValue(key, out var e))
         {
             e = new Entry { Auto = key == "auto" };
-            if (!e.Auto) { e.Lat = o.Lat!.Value; e.Lon = o.Lon!.Value; e.Name = o.City ?? ""; }
+            if (!e.Auto)
+            {
+                e.Lat = o.Lat!.Value;
+                e.Lon = o.Lon!.Value;
+                e.Name = o.City ?? "";
+                e.NameStale = Store.Settings.WeatherPlaceNameStale || string.IsNullOrEmpty(e.Name);
+            }
             if (Store.Cache.Weather.TryGetValue(key, out var c))
             {
                 e.Data = c.Data;
@@ -108,15 +114,13 @@ public static class WeatherHub
                 e.Name = "";
             }
             foreach (var c in Store.Cache.Weather.Values) c.Name = null;
-            bool cleared = false;
             foreach (var w in Store.Layout.Widgets)
             {
                 if (w.Kind != WidgetKind.Weather || w.Options.WeatherAuto) continue;
-                if (w.Options.City == null) continue;
                 w.Options.City = null;
-                cleared = true;
             }
-            if (cleared) Store.SaveLayoutSoon();
+            Store.Settings.WeatherPlaceNameStale = true;
+            Store.SaveLayoutSoon();
             Store.SaveCacheSoon();
             Updated?.Invoke();
         }
@@ -159,6 +163,11 @@ public static class WeatherHub
                         e.Name = resolved!;
                         ApplyManualName(key, resolved!);
                         e.NameStale = false;
+                        if (_entries.Values.All(x => x.Auto || !x.NameStale))
+                        {
+                            Store.Settings.WeatherPlaceNameStale = false;
+                            Store.SaveLayoutSoon();
+                        }
                     }
                 }
                 e.Data = await WeatherClient.ForecastAsync(e.Lat, e.Lon, ProviderOptions());

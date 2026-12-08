@@ -39,6 +39,8 @@ public sealed class AppSettings
     public WeatherSource WeatherSource { get; set; } = WeatherSource.OpenMeteo;
     public string? QWeatherApiHost { get; set; }
     public string? QWeatherApiKey { get; set; }
+    /// <summary>1.0.32：切换天气数据源后，指定城市的地名尚未按新数据源重新获取。</summary>
+    public bool WeatherPlaceNameStale { get; set; }
 
 }
 

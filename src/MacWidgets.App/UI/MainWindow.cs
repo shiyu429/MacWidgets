@@ -440,27 +440,35 @@ public sealed class MainWindow : Window
         weatherSrc.SelectedIndex = st.WeatherSource == WeatherSource.QWeather ? 1 : 0;
         var qPanel = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
         var hostBox = new TextBox { Width = 280, Text = st.QWeatherApiHost ?? "" };
-        hostBox.Tag = "qweather-host";
         var keyBox = new PasswordBox { Width = 280, Password = st.QWeatherApiKey ?? "" };
+        var draft = new MacWidgets.Core.Weather.QWeatherCredentialDraft(st.QWeatherApiHost, st.QWeatherApiKey);
+        var saveStatus = Ui.P("", 12, Ui.Gray);
         qPanel.Children.Add(Ui.Row(Ui.Label("API Host", 90), hostBox));
         qPanel.Children.Add(Ui.Row(Ui.Label("API Key", 90), keyBox));
-        qPanel.Children.Add(Ui.P("在和风天气控制台设置中查看 API Host 与 API Key。未填写完整时仍使用 Open-Meteo。", 12, Ui.Gray));
+        qPanel.Children.Add(Ui.Row(
+            Ui.Btn("保存", () =>
+            {
+                draft.DraftHost = hostBox.Text;
+                draft.DraftKey = keyBox.Password;
+                draft.Save();
+                st.QWeatherApiHost = draft.SavedHost;
+                st.QWeatherApiKey = draft.SavedKey;
+                Store.SaveLayoutSoon();
+                WeatherHub.OnProviderSettingsSaved();
+                saveStatus.Text = "已保存";
+            }, accent: true),
+            saveStatus));
+        qPanel.Children.Add(Ui.P("在和风天气控制台设置中查看 API Host 与 API Key，填写后点“保存”。未填写完整时仍使用 Open-Meteo。", 12, Ui.Gray));
         qPanel.Visibility = weatherSrc.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
-        void SaveWeatherSource()
-        {
-            st.WeatherSource = weatherSrc.SelectedIndex == 1 ? WeatherSource.QWeather : WeatherSource.OpenMeteo;
-            st.QWeatherApiHost = hostBox.Text.Trim();
-            st.QWeatherApiKey = string.IsNullOrWhiteSpace(keyBox.Password) ? null : keyBox.Password.Trim();
-            Store.SaveLayoutSoon();
-            WeatherHub.RefreshNow();
-        }
         weatherSrc.SelectionChanged += (_, _) =>
         {
             qPanel.Visibility = weatherSrc.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
-            SaveWeatherSource();
+            var chosen = weatherSrc.SelectedIndex == 1 ? WeatherSource.QWeather : WeatherSource.OpenMeteo;
+            if (chosen == st.WeatherSource) return;
+            st.WeatherSource = chosen;
+            Store.SaveLayoutSoon();
+            WeatherHub.OnProviderSettingsSaved();
         };
-        hostBox.LostFocus += (_, _) => SaveWeatherSource();
-        keyBox.LostFocus += (_, _) => SaveWeatherSource();
         data.Children.Add(Ui.Row(Ui.Label("天气数据源", 90), weatherSrc));
         data.Children.Add(qPanel);
         data.Children.Add(Ui.Check("时钟刻度环平滑流动（关闭则每秒跳一格，更省电）", st.ClockSmooth, v => { st.ClockSmooth = v; App.Host.ApplySettings(); }));

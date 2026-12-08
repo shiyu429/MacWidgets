@@ -21,6 +21,8 @@ public static class WeatherHub
         public string? Error;
         public DateTime NextFetch = DateTime.MinValue;
         public bool Busy;
+        /// <summary>数据源切换后，需要按新数据源重新获取位置名称。</summary>
+        public bool NameStale;
     }
 
     private static readonly Dictionary<string, Entry> _entries = [];
@@ -29,9 +31,11 @@ public static class WeatherHub
     private static IpLocation? _ipLoc;
     private static string? _ipName;
     private static Task? _locating;
+    private static WeatherSourceKind? _nameSource;
 
     public static void Start()
     {
+        _nameSource = WeatherSourceSettings.Effective(ProviderOptions());
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _timer.Tick += async (_, _) => await TickAsync();
         _timer.Start();
@@ -61,11 +65,11 @@ public static class WeatherHub
             if (Store.Cache.Weather.TryGetValue(key, out var c))
             {
                 e.Data = c.Data;
-                if (string.IsNullOrEmpty(e.Name)) e.Name = c.Name ?? "";
+                if (string.IsNullOrEmpty(e.Name) && !e.NameStale) e.Name = c.Name ?? "";
             }
             _entries[key] = e;
         }
-        else if (!e.Auto && !string.IsNullOrEmpty(o.City))
+        else if (!e.Auto && !e.NameStale && !string.IsNullOrEmpty(o.City))
         {
             e.Name = o.City!;
         }
@@ -84,6 +88,39 @@ public static class WeatherHub
     {
         foreach (var e in _entries.Values) e.NextFetch = DateTime.MinValue;
         _ = TickAsync();
+    }
+
+    /// <summary>
+    /// 设置页保存了数据源或和风凭据后调用。实际生效的数据源变化时，丢弃旧数据源的位置名称，
+    /// 自动定位重新反查地名，指定城市按坐标用新数据源反查地名。
+    /// </summary>
+    public static void OnProviderSettingsSaved()
+    {
+        var now = WeatherSourceSettings.Effective(ProviderOptions());
+        var before = _nameSource ?? now;
+        _nameSource = now;
+        if (WeatherSourceSettings.ShouldRefreshLocation(before, now))
+        {
+            _ipName = null;
+            foreach (var e in _entries.Values)
+            {
+                e.NameStale = true;
+                e.Name = "";
+            }
+            foreach (var c in Store.Cache.Weather.Values) c.Name = null;
+            bool cleared = false;
+            foreach (var w in Store.Layout.Widgets)
+            {
+                if (w.Kind != WidgetKind.Weather || w.Options.WeatherAuto) continue;
+                if (w.Options.City == null) continue;
+                w.Options.City = null;
+                cleared = true;
+            }
+            if (cleared) Store.SaveLayoutSoon();
+            Store.SaveCacheSoon();
+            Updated?.Invoke();
+        }
+        RefreshNow();
     }
 
     public static WeatherSnapshot Get(object owner)
@@ -107,7 +144,22 @@ public static class WeatherHub
                     await EnsureIpLocationAsync();
                     if (_ipLoc == null) throw new InvalidOperationException("自动定位失败，请在编辑小组件中手动选择城市");
                     e.Lat = _ipLoc.Lat; e.Lon = _ipLoc.Lon;
+                    if (e.NameStale)
+                    {
+                        await RefreshIpNameAsync();
+                        e.NameStale = false;
+                    }
                     e.Name = _ipName ?? _ipLoc.City ?? "当前位置";
+                }
+                else if (e.NameStale)
+                {
+                    var resolved = await ResolvePlaceNameAsync(e.Lat, e.Lon);
+                    if (!string.IsNullOrWhiteSpace(resolved))
+                    {
+                        e.Name = resolved!;
+                        ApplyManualName(key, resolved!);
+                        e.NameStale = false;
+                    }
                 }
                 e.Data = await WeatherClient.ForecastAsync(e.Lat, e.Lon, ProviderOptions());
                 e.Error = null;
@@ -135,13 +187,44 @@ public static class WeatherHub
         return _locating ??= LocateAsync();
     }
 
+    private static async Task RefreshIpNameAsync()
+    {
+        if (_ipLoc == null) return;
+        try { _ipName = await WeatherClient.ReverseAsync(_ipLoc.Lat, _ipLoc.Lon, ProviderOptions()); }
+        catch (Exception ex) { Store.Log("Reverse geocode: " + Sanitize(ex.Message)); }
+    }
+
+    private static async Task<string?> ResolvePlaceNameAsync(double lat, double lon)
+    {
+        try { return await WeatherClient.ReverseAsync(lat, lon, ProviderOptions()); }
+        catch (Exception ex)
+        {
+            Store.Log("Reverse geocode: " + Sanitize(ex.Message));
+            return null;
+        }
+    }
+
+    /// <summary>把新数据源的地名写回使用同一坐标的天气组件，避免之后又显示旧数据源的名称。</summary>
+    private static void ApplyManualName(string key, string name)
+    {
+        bool changed = false;
+        foreach (var w in Store.Layout.Widgets)
+        {
+            if (w.Kind != WidgetKind.Weather || w.Options.WeatherAuto || w.Options.Lat is null || w.Options.Lon is null) continue;
+            var k = string.Create(CultureInfo.InvariantCulture, $"{w.Options.Lat:F3},{w.Options.Lon:F3}");
+            if (k != key) continue;
+            w.Options.City = name;
+            changed = true;
+        }
+        if (changed) Store.SaveLayoutSoon();
+    }
+
     private static async Task LocateAsync()
     {
         try
         {
             _ipLoc = await WeatherClient.IpLocateAsync();
-            try { _ipName = await WeatherClient.ReverseAsync(_ipLoc.Lat, _ipLoc.Lon, ProviderOptions()); }
-            catch (Exception ex) { Store.Log("Reverse geocode: " + ex.Message); }
+            await RefreshIpNameAsync();
         }
         catch (Exception ex)
         {

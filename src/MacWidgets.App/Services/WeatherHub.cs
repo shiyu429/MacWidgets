@@ -66,7 +66,7 @@ public static class WeatherHub
                 e.Lat = o.Lat!.Value;
                 e.Lon = o.Lon!.Value;
                 e.Name = o.City ?? "";
-                e.NameStale = Store.Settings.WeatherPlaceNameStale || string.IsNullOrEmpty(e.Name);
+                e.NameStale = Store.Settings.WeatherPlaceNameStale;
             }
             if (Store.Cache.Weather.TryGetValue(key, out var c))
             {

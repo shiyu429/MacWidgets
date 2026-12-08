@@ -4,7 +4,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.32"
+  !define VERSION "1.0.33"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "..\..\dist\publish"
@@ -65,12 +65,12 @@ Section "MacWidgets（必需）" SecMain
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoRepair" 1
   CreateDirectory "$SMPROGRAMS\MacWidgets"
-  CreateShortcut "$SMPROGRAMS\MacWidgets\MacWidgets 桌面小组件.lnk" "$INSTDIR\MacWidgets.exe"
+  CreateShortcut "$SMPROGRAMS\MacWidgets\MacWidgets 桌面小组件.lnk" "$INSTDIR\MacWidgets.exe" "--show"
   CreateShortcut "$SMPROGRAMS\MacWidgets\卸载 MacWidgets.lnk" "$INSTDIR\Uninstall.exe"
 SectionEnd
 
 Section "桌面快捷方式" SecDesktop
-  CreateShortcut "$DESKTOP\MacWidgets 桌面小组件.lnk" "$INSTDIR\MacWidgets.exe"
+  CreateShortcut "$DESKTOP\MacWidgets 桌面小组件.lnk" "$INSTDIR\MacWidgets.exe" "--show"
 SectionEnd
 
 Section /o "开机自动启动" SecAutostart

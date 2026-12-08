@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
+using MacWidgets.Core.Startup;
 using MacWidgets.Data;
 using MacWidgets.Hosting;
 using MacWidgets.Interop;
@@ -24,15 +25,21 @@ public sealed class App : Application
     public static int Main(string[] args)
     {
         _mutex = new Mutex(true, MutexName, out bool created);
+        bool autostart = args.Any(a => string.Equals(a, LaunchMode.AutostartArgument, StringComparison.OrdinalIgnoreCase));
+        bool showMain = LaunchMode.ShouldShowMainWindow(args) && !autostart;
         if (!created)
         {
-            // 已在运行：通知现有实例显示主界面
-            try
+            // 已在运行：只有 --show（快捷方式）才通知现有实例显示主界面；
+            // 直接双击 exe 或开机自启保持静默。
+            if (showMain)
             {
-                using var ev = EventWaitHandle.OpenExisting(ShowEventName);
-                ev.Set();
+                try
+                {
+                    using var ev = EventWaitHandle.OpenExisting(ShowEventName);
+                    ev.Set();
+                }
+                catch { }
             }
-            catch { }
             return 0;
         }
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
@@ -40,14 +47,13 @@ public sealed class App : Application
         // 使用 Win10+ 的 WPF Pointer/Stylus 栈；不要全局禁用 Stylus/Touch。
         AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.EnablePointerSupport", true);
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        bool autostart = args.Any(a => string.Equals(a, "--autostart", StringComparison.OrdinalIgnoreCase));
-        app.Startup += (_, _) => app.Init(autostart);
+        app.Startup += (_, _) => app.Init(autostart, showMain);
         int code = app.Run();
         GC.KeepAlive(_mutex);
         return code;
     }
 
-    private void Init(bool autostart)
+    private void Init(bool autostart, bool showMain)
     {
         DispatcherUnhandledException += (_, e) =>
         {
@@ -87,7 +93,7 @@ public sealed class App : Application
             }
         };
 
-        if (!autostart) ShowMainWindow();
+        if (showMain) ShowMainWindow();
 
         var t = new Thread(() =>
         {
